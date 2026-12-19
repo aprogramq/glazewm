@@ -191,14 +191,19 @@ fn redraw_containers(
       .descendant_focus_order()
       .collect::<Vec<_>>();
 
-    // Sort the windows to update by their focus order. The most recently
-    // focused window will be updated first.
-    // TODO: To reduce flicker, redraw windows that will be shown first,
-    // then redraw the ones to be hidden last.
+    // The redraw loop iterates in reverse order. Show windows from the
+    // displayed workspaces before hiding the outgoing workspaces so that
+    // the desktop does not flash between them. Preserve focus order within
+    // each group.
     windows.sort_by_key(|window| {
-      descendant_focus_order
+      let is_displayed = window
+        .workspace()
+        .is_some_and(|workspace| workspace.is_displayed());
+      let focus_order = descendant_focus_order
         .iter()
-        .position(|order| order.id() == window.id())
+        .position(|order| order.id() == window.id());
+
+      (is_displayed, focus_order)
     });
 
     windows
